@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from .. import models, schemas
 from ..database import get_db
+from ..units import have_enough
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
 
@@ -14,7 +15,9 @@ def _pantry_map(db: Session) -> dict[str, models.PantryItem]:
 def _can_make(recipe: models.Recipe, pantry: dict) -> bool:
     for ing in recipe.ingredients:
         pantry_item = pantry.get(ing.name.lower())
-        if pantry_item is None or pantry_item.quantity < ing.quantity:
+        if pantry_item is None:
+            return False
+        if not have_enough(pantry_item.quantity, pantry_item.unit, ing.quantity, ing.unit):
             return False
     return True
 
@@ -103,7 +106,7 @@ def _detail_with_pantry(recipe: models.Recipe, db: Session) -> schemas.RecipeDet
         if pantry_item:
             item.pantry_quantity = pantry_item.quantity
             item.pantry_unit = pantry_item.unit
-            item.have_enough = pantry_item.quantity >= ing.quantity
+            item.have_enough = have_enough(pantry_item.quantity, pantry_item.unit, ing.quantity, ing.unit)
         enriched.append(item)
     detail.ingredients = enriched
     return detail
