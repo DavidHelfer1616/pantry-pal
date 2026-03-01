@@ -57,6 +57,17 @@ def _normalise(quantity: float, unit: str) -> tuple[float, str] | None:
     return None
 
 
+def convert(quantity: float, from_unit: str, to_unit: str) -> float | None:
+    """Convert quantity from one unit to another. Returns None if incompatible."""
+    if from_unit.strip().lower() == to_unit.strip().lower():
+        return quantity
+    f = _normalise(quantity, from_unit)
+    t = _normalise(1, to_unit)
+    if f is None or t is None or f[1] != t[1]:
+        return None
+    return f[0] / t[0]
+
+
 def have_enough(pantry_qty: float, pantry_unit: str,
                 needed_qty: float, needed_unit: str) -> bool:
     """Return True if pantry_qty pantry_unit >= needed_qty needed_unit."""

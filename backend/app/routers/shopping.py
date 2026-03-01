@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from .. import models, schemas
 from ..database import get_db
+from ..units import convert
 
 router = APIRouter(prefix="/shopping-list", tags=["shopping"])
 
@@ -26,11 +27,14 @@ def generate_shopping_list(payload: schemas.ShoppingListRequest, db: Session = D
     pantry_items = db.query(models.PantryItem).all()
     pantry = {item.name.lower(): item for item in pantry_items}
 
-    # Compute what's missing
+    # Compute what's missing (convert pantry units to recipe units)
     shopping_list = []
     for key, agg in aggregated.items():
         pantry_item = pantry.get(key)
-        have = pantry_item.quantity if pantry_item else 0.0
+        have = 0.0
+        if pantry_item:
+            converted = convert(pantry_item.quantity, pantry_item.unit, agg["unit"])
+            have = converted if converted is not None else pantry_item.quantity
         needed = agg["quantity"] - have
         if needed > 0:
             shopping_list.append(
